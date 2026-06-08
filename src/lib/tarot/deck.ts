@@ -57,7 +57,7 @@ function buildDeck(): TarotCard[] {
       nameKo: ko,
       arcana: "major",
       number: i,
-      imagePath: `/cards/major/${nn}-${slug}.png`,
+      imagePath: `/cards/major/${nn}-${slug}.jpg`,
     });
   });
 
@@ -74,7 +74,7 @@ function buildDeck(): TarotCard[] {
         arcana: "minor",
         suit: suit.key,
         number: n,
-        imagePath: `/cards/minor/${suit.key}-${nn}.png`,
+        imagePath: `/cards/minor/${suit.key}-${nn}.jpg`,
       });
     });
     // 코트 카드
@@ -86,7 +86,7 @@ function buildDeck(): TarotCard[] {
         arcana: "minor",
         suit: suit.key,
         number: c.number,
-        imagePath: `/cards/minor/${suit.key}-${c.slug}.png`,
+        imagePath: `/cards/minor/${suit.key}-${c.slug}.jpg`,
       });
     });
   });

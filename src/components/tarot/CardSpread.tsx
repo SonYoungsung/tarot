@@ -22,7 +22,11 @@ export default function CardSpread({
   const center = (n - 1) / 2;
 
   return (
-    <div className="w-full overflow-x-auto thin-scroll pt-10 pb-4">
+    <div
+      className={`w-full overflow-x-auto thin-scroll pt-10 pb-4 transition-opacity ${
+        canPick ? "" : "opacity-50"
+      }`}
+    >
       <div className="flex items-end justify-center min-w-max px-10">
         {order.map((_, slot) => {
           const used = usedSlots.has(slot);
@@ -31,18 +35,21 @@ export default function CardSpread({
             <div
               key={slot}
               style={{
-                marginLeft: slot === 0 ? 0 : -36,
+                // 겹침을 카드폭(60px)의 절반 미만으로 유지해 각 카드 중앙이 노출되게 한다
+                // (절반 이상 겹치면 옆 카드가 중앙을 덮어 클릭이 막힘)
+                marginLeft: slot === 0 ? 0 : -24,
                 zIndex: slot,
                 transform: `rotate(${angle}deg)`,
                 transformOrigin: "bottom center",
               }}
-              className="transition-opacity"
+              // hover/포커스 시 globals의 .spread-card가 z-index를 올려 겹침 클릭 차단을 막는다
+              className="spread-card"
             >
               <Card
                 faceUp={false}
                 onClick={() => onPick(slot)}
                 disabled={used || !canPick}
-                className={`w-[60px] ${
+                className={`w-[74px] ${
                   used ? "opacity-20 pointer-events-none" : ""
                 }`}
               />

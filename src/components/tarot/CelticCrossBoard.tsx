@@ -30,13 +30,17 @@ function PositionCell({
   position: CelticPosition;
   card: TarotCard | null;
 }) {
+  // 3번(목표)·4번(기반)을 1·2번 카드 쌍의 한가운데로 옮겨 1·2가 한 그룹으로 보이게 한다
+  const centerOverPair = position.id === "above" || position.id === "below";
   return (
     <div
       style={{
         gridColumn: position.col,
         gridRow: position.row,
-        zIndex: position.rotated ? 10 : 1,
         width: "var(--cell)",
+        transform: centerOverPair
+          ? "translateX(calc((var(--cell) + 0.5rem) / 2))"
+          : undefined,
       }}
       className="relative justify-self-center self-center"
     >
@@ -44,14 +48,9 @@ function PositionCell({
         {position.index + 1}
       </span>
       {card ? (
-        <div style={position.rotated ? { transform: "rotate(90deg)" } : undefined}>
-          <BoardCard card={card} />
-        </div>
+        <BoardCard card={card} />
       ) : (
-        <div
-          className="aspect-[2/3.4] w-full rounded-lg border-2 border-dashed border-brand-soft/70 bg-cream/40 flex items-center justify-center"
-          style={position.rotated ? { transform: "rotate(90deg)" } : undefined}
-        >
+        <div className="aspect-[2/3.4] w-full rounded-lg border-2 border-dashed border-brand-soft/70 bg-cream/40 flex items-center justify-center">
           <span className="text-[10px] text-brand-deep/50 text-center px-1 font-display">
             {position.label}
           </span>
@@ -71,31 +70,32 @@ export default function CelticCrossBoard({
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div
-        className="grid mx-auto"
-        style={{
-          gridTemplateColumns: `repeat(${cols}, var(--cell))`,
-          gridAutoRows: "calc(var(--cell) * 1.7)",
-          gap: "0.5rem",
-          // @ts-expect-error CSS custom property
-          "--cell": "clamp(52px, 8.5vw, 88px)",
-        }}
-      >
-        {positions.map((p) => (
-          <PositionCell key={p.id} position={p} card={cards[p.index] ?? null} />
-        ))}
-      </div>
+      <div className="flex flex-row items-start justify-center gap-3">
+        <div
+          className="grid"
+          style={{
+            gridTemplateColumns: `repeat(${cols}, var(--cell))`,
+            gridAutoRows: "calc(var(--cell) * 1.7)",
+            gap: "0.5rem",
+            // @ts-expect-error CSS custom property
+            "--cell": "clamp(62px, 10.5vw, 112px)",
+          }}
+        >
+          {positions.map((p) => (
+            <PositionCell key={p.id} position={p} card={cards[p.index] ?? null} />
+          ))}
+        </div>
 
-      {additional.length > 0 && (
-        <div className="w-full">
-          <div className="text-[11px] text-brand-deep/60 mb-1 font-display">
-            추가 카드 (클래리파이어)
-          </div>
-          <div className="flex flex-wrap gap-2">
+        {/* 추가 카드(클래리파이어): 보드 오른쪽 여백에 세로로 쌓인다 */}
+        {additional.length > 0 && (
+          <div className="flex flex-col gap-2 pt-1 shrink-0">
+            <div className="text-[11px] text-brand-deep/60 font-display whitespace-nowrap">
+              추가 카드
+            </div>
             {additional.map((c, i) => (
               <div
                 key={`${c.id}-${i}`}
-                style={{ width: "clamp(48px, 7vw, 72px)" }}
+                style={{ width: "clamp(56px, 8.5vw, 92px)" }}
                 className="relative"
               >
                 <span className="absolute -top-2 -left-2 z-20 w-5 h-5 rounded-full bg-brand text-cream text-[10px] font-semibold flex items-center justify-center shadow">
@@ -105,8 +105,8 @@ export default function CelticCrossBoard({
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 포지션 범례 */}
       <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-brand-deep/70 max-w-xl">
