@@ -37,7 +37,7 @@ export default function HostDashboard({ email }: { email: string }) {
   }
 
   return (
-    <main className="min-h-screen bg-cream p-6 flex flex-col items-center">
+    <main className="min-h-dvh bg-cream p-6 flex flex-col items-center">
       <div className="w-full max-w-lg">
         <header className="flex items-center justify-between mb-8">
           <div>
@@ -52,7 +52,7 @@ export default function HostDashboard({ email }: { email: string }) {
           </div>
         </header>
 
-        <section className="rounded-xl border border-brand-soft bg-white/60 p-6">
+        <section className="card-surface p-6">
           <h2 className="font-display text-lg font-semibold text-brand-deep mb-2">
             새 리딩 방 만들기
           </h2>
@@ -60,11 +60,7 @@ export default function HostDashboard({ email }: { email: string }) {
             방을 만들고 링크를 내담자에게 보내면, 함께 같은 화면에서 타로를 봅니다.
           </p>
 
-          <button
-            onClick={createRoom}
-            disabled={creating}
-            className="px-4 py-2 rounded-md text-sm font-semibold bg-brand-deep text-cream hover:brightness-110 disabled:opacity-50"
-          >
+          <button onClick={createRoom} disabled={creating} className="btn btn-primary">
             {creating ? "생성 중…" : "방 만들기"}
           </button>
           {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
@@ -73,15 +69,8 @@ export default function HostDashboard({ email }: { email: string }) {
             <div className="mt-5 space-y-2">
               <label className="text-xs text-brand-deep/60">공유 링크</label>
               <div className="flex gap-2">
-                <input
-                  readOnly
-                  value={link}
-                  className="flex-1 px-3 py-2 rounded-md border border-brand-deep/30 bg-white/80 text-sm"
-                />
-                <button
-                  onClick={copy}
-                  className="px-3 py-2 rounded-md text-sm font-medium bg-brand text-cream hover:brightness-95 shrink-0"
-                >
+                <input readOnly value={link} className="field flex-1" />
+                <button onClick={copy} className="btn btn-secondary shrink-0">
                   {copied ? "복사됨" : "복사"}
                 </button>
               </div>

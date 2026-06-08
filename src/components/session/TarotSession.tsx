@@ -163,7 +163,7 @@ export default function TarotSession() {
   else status = "메인 카드 완료 — ‘추가 카드’로 클래리파이어를 더 뽑을 수 있어요.";
 
   return (
-    <div className="h-screen flex flex-col bg-cream">
+    <div className="h-dvh flex flex-col bg-cream">
       {/* 헤더 */}
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-brand-soft/60 bg-cream/90 backdrop-blur">
         <div className="flex items-center gap-4 flex-wrap">

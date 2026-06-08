@@ -5,7 +5,7 @@ import HostDashboard from "@/components/host/HostDashboard";
 export default async function Home() {
   if (!isSupabaseConfigured()) {
     return (
-      <main className="min-h-screen bg-cream flex items-center justify-center p-6">
+      <main className="min-h-dvh bg-cream flex items-center justify-center p-6">
         <div className="max-w-md text-center">
           <h1 className="font-display text-2xl font-bold text-brand-deep mb-2">
             규은 타로
@@ -15,10 +15,7 @@ export default async function Home() {
             <code> .env.local</code>에 키를 넣으면 실시간 공유·로그인·기록 저장이
             활성화됩니다.
           </p>
-          <a
-            href="/local"
-            className="inline-block px-4 py-2 rounded-md bg-brand-deep text-cream text-sm font-semibold"
-          >
+          <a href="/local" className="btn btn-primary">
             로컬 데모 열기
           </a>
         </div>

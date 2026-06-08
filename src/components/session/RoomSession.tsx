@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Role } from "@/lib/room/types";
 import type { SpreadCount } from "@/types";
 import { DECK, DECK_SIZE } from "@/lib/tarot/deck";
@@ -8,6 +8,7 @@ import { shuffledOrder } from "@/lib/tarot/shuffle";
 import { getPositions, MAX_ADDITIONAL } from "@/lib/tarot/celtic";
 import { downloadTxt } from "@/lib/record/summary";
 import { useRoom } from "@/hooks/useRoom";
+import { useVoiceCall } from "@/hooks/useVoiceCall";
 
 import CardSpread from "@/components/tarot/CardSpread";
 import CelticCrossBoard from "@/components/tarot/CelticCrossBoard";
@@ -46,7 +47,7 @@ function NicknameGate({ code, onDone }: { code: string; onDone: (n: string) => v
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-cream p-4">
+    <main className="min-h-dvh flex items-center justify-center bg-cream p-4">
       <form onSubmit={join} className="w-full max-w-sm flex flex-col gap-3">
         <div className="text-center mb-2">
           <h1 className="font-display text-2xl font-bold text-brand-deep">규은 타로</h1>
@@ -56,14 +57,12 @@ function NicknameGate({ code, onDone }: { code: string; onDone: (n: string) => v
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="닉네임을 입력하세요"
-          className="px-3 py-2 rounded-md border border-brand-deep/30 bg-white/80 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          autoFocus
+          maxLength={20}
+          className="field"
         />
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="px-4 py-2 rounded-md text-sm font-semibold bg-brand-deep text-cream hover:brightness-110 disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className="btn btn-primary">
           {busy ? "입장 중…" : "입장하기"}
         </button>
       </form>
@@ -92,7 +91,10 @@ function RecordModal({
           리딩 완료 · 기록 저장
         </h2>
         {saving ? (
-          <p className="text-sm text-brand-deep/70 py-8 text-center">기록 저장 중…</p>
+          <div className="flex flex-col items-center gap-3 py-10">
+            <div className="spinner" aria-hidden />
+            <p className="text-sm text-brand-deep/70">기록 저장 중…</p>
+          </div>
         ) : (
           <>
             <textarea
@@ -101,10 +103,7 @@ function RecordModal({
               className="flex-1 min-h-48 mb-4 px-3 py-2 rounded-md border border-brand-deep/20 bg-white/60 text-xs font-mono thin-scroll resize-none"
             />
             <div className="flex justify-end gap-2">
-              <button
-                onClick={onClose}
-                className="px-4 py-2 rounded-md text-sm font-medium bg-cream border border-brand-deep/30 text-brand-deep hover:bg-brand-soft/40"
-              >
+              <button onClick={onClose} className="btn btn-ghost">
                 닫기
               </button>
               {url && (
@@ -112,14 +111,14 @@ function RecordModal({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-md text-sm font-medium bg-brand text-cream hover:brightness-95"
+                  className="btn btn-secondary"
                 >
                   서버 링크
                 </a>
               )}
               <button
                 onClick={() => text && downloadTxt(filename || "reading.txt", text)}
-                className="px-4 py-2 rounded-md text-sm font-semibold bg-brand-deep text-cream hover:brightness-110"
+                className="btn btn-primary"
               >
                 TXT 다운로드
               </button>
@@ -143,6 +142,19 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
     filename: string;
   } | null>(null);
   const [saving, setSaving] = useState(false);
+  // 모바일에서만 쓰는 채팅 바텀시트 (데스크탑은 사이드패널 상시 노출)
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSeen, setChatSeen] = useState(0);
+
+  // 음성통화 (WebRTC) — 원격 오디오는 단일 <audio>로 재생
+  const voice = useVoiceCall(code, role);
+  const remoteAudioRef = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const el = remoteAudioRef.current;
+    if (el && el.srcObject !== voice.remoteStream) {
+      el.srcObject = voice.remoteStream;
+    }
+  }, [voice.remoteStream]);
 
   const order = useMemo(
     () => (state ? shuffledOrder(DECK_SIZE, state.seed) : []),
@@ -150,10 +162,10 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
   );
 
   if (loading) {
-    return <CenterNote>방을 불러오는 중…</CenterNote>;
+    return <CenterNote spinner>방을 불러오는 중…</CenterNote>;
   }
   if (error || !state) {
-    return <CenterNote>{error ?? "방을 찾을 수 없습니다."}</CenterNote>;
+    return <CenterNote retry>{error ?? "방을 찾을 수 없습니다."}</CenterNote>;
   }
 
   const positions = getPositions(state.spreadCount);
@@ -170,16 +182,19 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
   const completedAtMs = state.completedAt ? Date.parse(state.completedAt) : null;
   const isHost = role === "host";
   const isGuest = role === "guest";
+  // 프로덕션은 게스트(내담자) 전용. 개발 모드에선 호스트도 직접 뽑을 수 있게 허용(혼자 테스트용).
+  const isDev = process.env.NODE_ENV !== "production";
+  const canSelect = isGuest || isDev;
 
   const canPick =
-    isGuest &&
+    canSelect &&
     started &&
     !completed &&
     (additionalMode
       ? state.additional.length < MAX_ADDITIONAL
       : state.selected.length < state.spreadCount);
   const canAddClarifier =
-    isGuest && started && !completed && mainComplete && state.additional.length < MAX_ADDITIONAL;
+    canSelect && started && !completed && mainComplete && state.additional.length < MAX_ADDITIONAL;
 
   function handlePick(slot: number) {
     if (!canPick || usedSlots.has(slot)) return;
@@ -223,9 +238,15 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
   else status = "메인 카드 완료" + (isGuest ? " — 추가 카드를 더 뽑을 수 있어요." : "");
 
   const partnerOnline = partners.some((p) => p.role !== role);
+  const chatMessages = messages.map((m) => ({ sender: m.nickname, body: m.body }));
+  const unread = chatOpen ? 0 : Math.max(0, messages.length - chatSeen);
+  function openChat() {
+    setChatSeen(messages.length);
+    setChatOpen(true);
+  }
 
   return (
-    <div className="h-screen flex flex-col bg-cream">
+    <div className="h-dvh flex flex-col bg-cream">
       {/* 헤더 */}
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-brand-soft/60 bg-cream/90 backdrop-blur">
         <div className="flex items-center gap-4 flex-wrap">
@@ -233,6 +254,7 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
             규은 타로
             <span className="ml-2 text-[10px] font-normal text-brand-deep/50">
               {isHost ? "호스트" : "내담자"} · {partnerOnline ? "상대 접속중" : "상대 대기중"}
+              {isDev && isHost ? " · DEV 선택허용" : ""}
             </span>
           </div>
 
@@ -253,10 +275,7 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
                   </button>
                 ))}
               </div>
-              <button
-                onClick={() => reset()}
-                className="px-3 py-1.5 rounded-md text-sm font-medium bg-cream text-brand-deep border border-brand-deep/30 hover:bg-brand-soft/40"
-              >
+              <button onClick={() => reset()} className="btn btn-ghost btn-sm">
                 리셋
               </button>
             </div>
@@ -267,7 +286,7 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
             {state.additional.length > 0 ? ` (+${state.additional.length})` : ""}
           </span>
 
-          {isGuest && (
+          {canSelect && (
             <button
               onClick={() => setAdditionalMode((m) => !m)}
               disabled={!canAddClarifier}
@@ -324,13 +343,56 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
           </div>
         </section>
 
-        <aside className="w-full md:w-80 lg:w-96 h-64 md:h-auto shrink-0">
-          <ChatPanel
-            messages={messages.map((m) => ({ sender: m.nickname, body: m.body }))}
-            onSend={(b) => sendChat(b)}
-          />
+        {/* 데스크탑: 우측 사이드 채팅 (상시 노출) */}
+        <aside className="hidden md:block md:w-80 lg:w-96 shrink-0">
+          <ChatPanel messages={chatMessages} onSend={(b) => sendChat(b)} voice={voice} />
         </aside>
       </div>
+
+      {/* 모바일: 채팅 토글 버튼 (우하단 플로팅) */}
+      <button
+        onClick={openChat}
+        aria-label={voice.callState === "ringing" ? "수신 전화 열기" : "채팅 열기"}
+        className="md:hidden fixed bottom-4 right-4 z-30 mb-[env(safe-area-inset-bottom)] flex items-center gap-2 rounded-full bg-brand-deep px-4 py-3 text-sm font-semibold text-cream shadow-lg active:brightness-95"
+      >
+        {voice.callState === "ringing" ? "통화 수신" : "채팅"}
+        {voice.callState === "ringing" ? (
+          <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" aria-hidden />
+        ) : voice.callState === "connected" ? (
+          <span className="h-2.5 w-2.5 rounded-full bg-brand" aria-hidden />
+        ) : unread > 0 ? (
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </button>
+
+      {/* 모바일: 채팅 바텀시트 */}
+      {chatOpen && (
+        <div className="md:hidden fixed inset-0 z-40">
+          <div
+            className="absolute inset-0 bg-black/30"
+            onClick={() => setChatOpen(false)}
+            aria-hidden
+          />
+          <div className="absolute inset-x-0 bottom-0 flex h-[72dvh] flex-col rounded-t-2xl bg-cream shadow-2xl">
+            <div className="flex items-center justify-between border-b border-brand-soft/60 px-4 py-2.5">
+              <span className="font-display text-sm font-semibold text-brand-deep">
+                채팅 · {partnerOnline ? "상대 접속중" : "상대 대기중"}
+              </span>
+              <button
+                onClick={() => setChatOpen(false)}
+                className="text-sm font-medium text-brand-deep/70 hover:text-brand-deep"
+              >
+                닫기
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 pb-safe">
+              <ChatPanel messages={chatMessages} onSend={(b) => sendChat(b)} voice={voice} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {record !== null && (
         <RecordModal
@@ -341,14 +403,31 @@ function RoomInner({ code, role, nickname }: { code: string; role: Role; nicknam
           onClose={() => setRecord(null)}
         />
       )}
+
+      {/* 원격 음성 재생 (화면에 보이지 않음) */}
+      <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
     </div>
   );
 }
 
-function CenterNote({ children }: { children: React.ReactNode }) {
+function CenterNote({
+  children,
+  spinner = false,
+  retry = false,
+}: {
+  children: React.ReactNode;
+  spinner?: boolean;
+  retry?: boolean;
+}) {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-cream p-6">
+    <main className="min-h-dvh flex flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
+      {spinner && <div className="spinner" aria-hidden />}
       <p className="text-brand-deep/70 text-sm">{children}</p>
+      {retry && (
+        <button onClick={() => location.reload()} className="btn btn-ghost btn-sm">
+          다시 시도
+        </button>
+      )}
     </main>
   );
 }

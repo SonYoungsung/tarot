@@ -5,7 +5,7 @@ import RoomSession from "@/components/session/RoomSession";
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-cream p-6">
+    <main className="min-h-dvh flex items-center justify-center bg-cream p-6">
       <p className="text-brand-deep/70 text-sm text-center max-w-md">{children}</p>
     </main>
   );

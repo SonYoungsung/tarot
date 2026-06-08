@@ -35,7 +35,7 @@ export default function LoginForm({ redirect }: { redirect: string }) {
 
   if (!configured) {
     return (
-      <div className="rounded-lg border border-brand-soft bg-white/60 p-4 text-sm text-brand-deep/80">
+      <div className="card-surface p-4 text-sm text-brand-deep/80">
         Supabase가 아직 설정되지 않았습니다. <code>.env.local</code>에 키를 넣고
         <code> SETUP.md</code>를 참고하세요. 그동안{" "}
         <a href="/local" className="underline text-brand-deep font-medium">
@@ -48,7 +48,7 @@ export default function LoginForm({ redirect }: { redirect: string }) {
 
   if (sent) {
     return (
-      <div className="rounded-lg border border-brand-soft bg-white/60 p-4 text-sm text-brand-deep">
+      <div className="card-surface p-4 text-sm text-brand-deep">
         <b>{email}</b> 으로 로그인 링크를 보냈습니다. 메일함을 확인해 링크를
         클릭하면 로그인됩니다.
       </div>
@@ -63,14 +63,10 @@ export default function LoginForm({ redirect }: { redirect: string }) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="이메일 주소"
-        className="px-3 py-2 rounded-md border border-brand-deep/30 bg-white/80 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+        className="field"
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button
-        type="submit"
-        disabled={loading}
-        className="px-4 py-2 rounded-md text-sm font-semibold bg-brand-deep text-cream hover:brightness-110 disabled:opacity-50"
-      >
+      <button type="submit" disabled={loading} className="btn btn-primary">
         {loading ? "전송 중…" : "로그인 링크 받기"}
       </button>
     </form>
